@@ -11,6 +11,7 @@
 @media(max-width:760px){.agent-control{grid-template-columns:1fr auto}.agent-control .scene-controls{grid-row:2;grid-column:1/-1}.agent-control .auto-button{grid-column:2;grid-row:1}.controls-heading{flex-wrap:wrap}.agent-control .scene-controls button{flex:1 0 auto}}
 
 @media(max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:1fr 1fr}.log{min-height:0}.shell{padding:16px}}@media(max-width:580px){.shell{padding:12px}.top{gap:4px}.brand-icon{display:none}.top-right{gap:5px}.top-right button{font-size:12px;padding:8px}.mode{font-size:11px;padding:7px}.side{display:flex}.panel-head{padding:11px}.controls{padding:10px}.scene-controls{margin-left:0}.scene-controls button{padding:7px 9px;font-size:12px}.play{font-size:12px;padding:8px}.legend{flex-wrap:wrap}.foot{align-items:flex-start}.sub{font-size:11px}.eyebrow{font-size:10px}h1{font-size:23px}}
+.panel-head{flex-wrap:wrap}.sync-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sync-tools button{font-size:12px;padding:6px 10px}.sync-tools button:disabled{opacity:.55;cursor:default}.sync-tools .mode{white-space:normal}.sync-tools[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -18,7 +19,7 @@
 <header class="top"><div class="brand"><div class="brand-icon" aria-hidden="true">▦</div><div><div class="eyebrow">WORKSPACE</div><h1>Agent Office</h1></div></div><div class="top-right"><span class="mode" id="connectionMode">接続待ち</span><button id="modeToggle">デモに切替</button><button id="settings" aria-label="アバター設定">⚙ 設定</button></div></header>
 <main class="layout">
 <section class="panel" aria-label="バーチャルオフィス">
-<div class="panel-head"><div><h2>Virtual Office</h2><div class="sub" id="sceneCaption">会議室 0/2席予約</div></div><div class="legend" aria-label="状態の凡例"><span><i class="swatch"></i><small>作業</small></span><span><i class="swatch research"></i><small>調査</small></span><span><i class="swatch meet"></i><small>会議</small></span><span><i class="swatch idle"></i><small>待機</small></span></div></div>
+<div class="panel-head"><div><h2>Virtual Office</h2><div class="sub" id="sceneCaption">会議室 0/2席予約</div></div><div class="legend" aria-label="状態の凡例"><span><i class="swatch"></i><small>作業</small></span><span><i class="swatch research"></i><small>調査</small></span><span><i class="swatch meet"></i><small>会議</small></span><span><i class="swatch idle"></i><small>待機</small></span></div><div class="sync-tools" id="syncTools"><button id="refreshSync" type="button" title="Notionの状態を今すぐ取得">更新</button></div></div>
 <div class="office-canvas"><canvas id="office" width="840" height="450" role="img" aria-label="4体のAIエージェントが待機しています"></canvas></div>
 <div class="controls independent-controls">
 <div class="controls-heading"><strong>デモ操作</strong><span class="sub">エージェント別に状態を選択</span></div>
@@ -311,6 +312,9 @@ function draw(t){
 }
 function frame(now){
  raf=0;if(document.hidden)return;
+ // Secondary deadline check: if a timer was delayed but drawing resumed,
+ // recover immediately. No additional network calls before the deadline.
+ if(now-lastFramePoll>=1000){lastFramePoll=now;sync();}
  let dt=last?Math.min(.1,(now-last)/1000):0;last=now;t+=dt;
  for(const a of agents){
    a.elapsed+=dt;
@@ -322,7 +326,7 @@ function frame(now){
  if(++renderCount%2===0)draw(t);raf=requestAnimationFrame(frame)
 }
 function restart(){if(!document.hidden&&!raf){last=0;raf=requestAnimationFrame(frame)}}document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0}else restart()});
-const dialog=document.getElementById('avatarDialog');document.getElementById('settings').onclick=()=>dialog.showModal();document.getElementById('closeSettings').onclick=()=>dialog.close();document.getElementById('embed').onclick=()=>{const url=new URL(location.href);url.searchParams.set('embed','1');location.href=url.href};if(new URLSearchParams(location.search).get('embed')==='1'){document.body.classList.add('embed');document.querySelector('.panel-head').insertAdjacentHTML('beforeend','<span class="mode" id="embedMode">接続待ち</span>')}
+const dialog=document.getElementById('avatarDialog');document.getElementById('settings').onclick=()=>dialog.showModal();document.getElementById('closeSettings').onclick=()=>dialog.close();document.getElementById('embed').onclick=()=>{const url=new URL(location.href);url.searchParams.set('embed','1');location.href=url.href};if(new URLSearchParams(location.search).get('embed')==='1'){document.body.classList.add('embed');document.getElementById('syncTools').insertAdjacentHTML('afterbegin','<span class="mode" id="embedMode" role="status">接続待ち</span>')}
 function loadCustom(a,src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{a.custom=img;portrait(a);draw(t);resolve()};img.onerror=reject;img.src=src})}
 function compactAvatar(img){const cv=document.createElement('canvas'),ratio=Math.min(1,256/img.width,256/img.height);cv.width=Math.max(1,Math.round(img.width*ratio));cv.height=Math.max(1,Math.round(img.height*ratio));const g=cv.getContext('2d');g.imageSmoothingEnabled=true;g.drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL('image/png')}
 const notice=document.getElementById('notice');for(const a of agents){try{const old=localStorage.getItem('agent-office-avatar-'+a.id);if(old)loadCustom(a,old).catch(()=>{});}catch{}const input=document.getElementById(a.id+'Image');input.addEventListener('change',()=>{const file=input.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>1024*1024){notice.textContent='対応形式の1MB以下の画像を選んでください。';return}const reader=new FileReader();reader.onload=async()=>{try{await loadCustom(a,reader.result);try{localStorage.setItem('agent-office-avatar-'+a.id,compactAvatar(a.custom));notice.textContent='アバターを差し替えました。'}catch{notice.textContent='差し替えましたが、ブラウザ保存はできませんでした。'}}catch{notice.textContent='画像を読み込めませんでした。'}};reader.readAsDataURL(file)});}
@@ -330,7 +334,10 @@ document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const a=agen
 const API='https://script.google.com/macros/s/AKfycbx9qvo0XsPNjYBzEvCgdSNYNTQtxcvAH3bPym6MCnxZlRuoW9Tk5Zep3DhwJD3BucwYlg/exec';
 const statusMap={待機:'idle',作業:'work',調査:'research',会議:'meet'};
 const originalRoles=agents.map(a=>a.role);
-let generation=0, pending=false, lastSuccess=null;
+const POLL_INTERVAL=60000;
+let generation=0, pending=false, lastSuccess=null, lastAttempt=null, activeController=null, lastFramePoll=0;
+const refreshSync=document.getElementById('refreshSync');
+function updateRefresh(){refreshSync.disabled=!liveMode||pending;document.getElementById('syncTools').hidden=!liveMode;}
 function showSync(message){
  document.getElementById('syncInfo').textContent=message;
  for(const id of ['connectionMode','embedMode']){const el=document.getElementById(id);if(el)el.textContent=liveMode?message:'デモ';}
@@ -339,26 +346,67 @@ function applyData(data){
  if(data.success!==true||!Array.isArray(data.agents))throw Error('invalid response');
  const rows=agents.map(a=>{const matches=data.agents.filter(r=>r.name===a.name);if(matches.length!==1||!Object.hasOwn(statusMap,matches[0].status)||typeof matches[0].role!=='string')throw Error('invalid agent');return matches[0]});
  agents.forEach((a,i)=>{a.role=rows[i].role;document.getElementById('avatar-'+a.id).parentElement.querySelector('.alias').textContent=a.role;setAgentAction(a,statusMap[rows[i].status]);});
+ // When the document is non-visible, animations may be suspended. Apply the
+ // final positions immediately, including seats released by departing agents.
+ if(document.hidden){
+   for(let pass=0;pass<3;pass++){
+     for(const a of agents){if(a.target){[a.x,a.y]=a.target;a.route=[];}}
+     if(!reconcileMeeting())break;
+   }
+   updateUI();draw(t);
+ }
 }
-async function sync(){
- if(!liveMode||pending||document.hidden)return;
- const g=generation;pending=true;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);
- try{const response=await fetch(API,{cache:'no-store',signal:controller.signal,credentials:'omit'});if(!response.ok)throw Error('HTTP');const data=await response.json();if(g!==generation||!liveMode)return;applyData(data);lastSuccess=new Date();showSync('Notion記録 · '+lastSuccess.toLocaleTimeString('ja-JP')+' 取得');}
- catch(e){if(g===generation&&liveMode)showSync('取得失敗 · '+(lastSuccess?'最終取得 '+lastSuccess.toLocaleTimeString('ja-JP'):'未取得（初期表示）'));}
- finally{clearTimeout(timeout);pending=false;if(g!==generation&&liveMode)sync();}
+async function sync(force=false){
+ // Polling must not depend on document.hidden or animation frames.
+ if(!liveMode)return;
+ const now=Date.now();
+ if(pending){
+   if(activeController&&lastAttempt!==null&&now-lastAttempt>25000)activeController.abort();
+   return;
+ }
+ if(!force&&lastAttempt!==null&&now-lastAttempt<POLL_INTERVAL)return;
+ const g=generation;pending=true;lastAttempt=now;
+ const controller=new AbortController();activeController=controller;
+ const timeout=setTimeout(()=>controller.abort(),20000);
+ updateRefresh();
+ try{
+   const url=new URL(API);url.searchParams.set('_ts',String(now));
+   const response=await fetch(url.toString(),{cache:'no-store',signal:controller.signal,credentials:'omit'});
+   if(!response.ok)throw Error('HTTP');
+   const data=await response.json();
+   if(g!==generation||!liveMode)return;
+   applyData(data);lastSuccess=new Date();
+   showSync('Notion記録 · '+lastSuccess.toLocaleTimeString('ja-JP')+' 取得');
+ }catch(e){
+   if(g===generation&&liveMode)showSync('取得失敗 · '+(lastSuccess?'最終取得 '+lastSuccess.toLocaleTimeString('ja-JP'):'未取得（初期表示）'));
+ }finally{
+   clearTimeout(timeout);activeController=null;pending=false;updateRefresh();
+   if(g!==generation&&liveMode)sync(true);
+ }
 }
 function switchMode(live){
- liveMode=live;generation++;lastSuccess=null;
+ liveMode=live;generation++;lastSuccess=null;if(activeController)activeController.abort();if(!pending)lastAttempt=null;
  document.getElementById('modeToggle').textContent=live?'デモに切替':'Notionに切替';
  document.getElementById('logMode').textContent=live?'状態変更ログ':'模擬ログ';
  document.querySelectorAll('[data-action],[data-auto]').forEach(b=>b.disabled=live);
  document.querySelector('.independent-controls').style.display=live?'none':'';
  document.getElementById('log').replaceChildren();
  agents.forEach((a,i)=>{a.automatic=false;a.role=originalRoles[i];document.getElementById('avatar-'+a.id).parentElement.querySelector('.alias').textContent=a.role;setAgentAction(a,'idle');});
- showSync(live?'Notion：取得待ち':'デモ・未接続');if(live)sync();else addLog('デモ開始');
+ showSync(live?'Notion：取得待ち':'デモ・未接続');updateRefresh();if(live)sync(true);else addLog('デモ開始');
 }
 document.getElementById('modeToggle').onclick=()=>switchMode(!liveMode);
-setInterval(sync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+refreshSync.onclick=()=>sync(true);
+// A short, cheap clock check permits catch-up after delayed timers without
+// increasing the frequency of requests (one per minute, except user actions).
+setInterval(()=>sync(),5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(true);else sync();});
+window.addEventListener('pageshow',()=>sync());
+window.addEventListener('focus',()=>sync());
+window.addEventListener('online',()=>sync(true));
+if('IntersectionObserver' in window){
+ const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))sync();});
+ observer.observe(c);
+}
 updateUI();draw(0);restart();switchMode(true);
 </script>
 </body>
