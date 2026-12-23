@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Office</title>
+<meta name="description" content="4体のAIエージェントの状態を可視化するピクセルオフィス">
+<style>
+:root{color-scheme:dark;--bg:#161c23;--panel:#202a34;--line:#384653;--muted:#aab8c4;--green:#a6dbad;--gold:#edc981;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f1f1e8;background:var(--bg)}
+*{box-sizing:border-box}body{margin:0}button,select,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#293744;color:inherit;border-radius:8px;padding:10px 13px;font-size:14px}button:hover{background:#384b5a}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #b4d6b6;outline-offset:3px}button[aria-pressed=true]{background:#344c60;border-color:#75a0bb;color:#d4e7f3}.shell{max-width:1320px;margin:auto;padding:22px 24px 28px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.brand{display:flex;align-items:center;gap:13px}.brand-icon{width:42px;height:42px;border:1px solid #527284;background:#2c4354;color:#c9e1ef;border-radius:11px;display:grid;place-items:center;font-size:23px}.eyebrow{color:#9eafbf;font-size:12px;letter-spacing:.15em;font-weight:700}h1{font-size:25px;line-height:1.1;margin:3px 0 0;font-weight:700;letter-spacing:-.035em}.top-right{display:flex;gap:9px;align-items:center}.mode{font-size:12px;display:flex;align-items:center;gap:7px;color:#e9ce91;border:1px solid #61533c;padding:9px 12px;background:#2c291f;border-radius:20px;white-space:nowrap}.mode:before{content:"";width:7px;height:7px;background:#e9ce91;border-radius:50%}.layout{display:grid;grid-template-columns:minmax(0,1fr) 302px;gap:16px;align-items:start}.panel{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}.panel-head{padding:15px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}.panel-head h2,.side h2{margin:0;font-size:16px;font-weight:650}.sub{font-size:12px;color:var(--muted)}.office-canvas{position:relative;background:#17222d;display:flex;justify-content:center;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 0}.office-canvas canvas{width:100%;height:auto;display:block;max-width:1100px;image-rendering:pixelated;image-rendering:crisp-edges;aspect-ratio:840/450}.controls{padding:14px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.play{background:#c8deed;color:#1e3444;border-color:#c8deed;font-weight:650}.play:hover{background:#e2eff7}.scene-controls{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.scene-controls button{padding:8px 11px}.side{display:flex;flex-direction:column;gap:12px}.side-box{padding:16px}.side-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.agent{border:1px solid #405462;border-radius:9px;padding:12px;display:flex;gap:11px;align-items:center;background:#273542;margin-top:9px}.avatar{width:46px;height:46px;image-rendering:pixelated;background:#192633;border-radius:8px;display:block;border:1px solid #404843}.agent-name{font-weight:650;font-size:15px}.alias{font-size:12px;color:#aab5a9;margin-top:3px}.agent-detail{min-width:0;flex:1}.state{font-size:12px;font-weight:650;color:#b6dfae;white-space:nowrap}.state[data-state=idle]{color:#a8b4c2}.state[data-state=meet]{color:#f1c67b}.current-task{margin-top:8px;font-size:13px;color:#dddcd4;display:flex;gap:8px;align-items:flex-start}.task-dot{width:6px;height:6px;flex:0 0 6px;background:#8d9b8c;border-radius:50%;margin-top:7px}.log-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;min-height:169px}.log li{display:flex;gap:10px;align-items:flex-start;color:#d7dcd1;font-size:13px;line-height:1.4}.log time{color:#8a9b90;font-size:11px;font-variant-numeric:tabular-nums;min-width:43px;margin-top:2px}.log-text{border-left:1px solid #515c51;padding-left:10px}.foot{display:flex;justify-content:space-between;align-items:center;padding:14px 0;font-size:12px;color:#9aa59a;gap:14px}.foot button{font-size:12px;color:#b9cbb4;padding:7px 10px}.legend{display:flex;gap:12px;align-items:center}.legend span{display:flex;gap:5px;align-items:center}.swatch{width:7px;height:7px;border-radius:50%;background:var(--green)}.swatch.idle{background:#90a0b7}.swatch.meet{background:var(--gold)}dialog{background:#252a26;color:#f1f1e8;border:1px solid #4e5c4e;border-radius:14px;padding:24px;width:min(500px,calc(100% - 26px));box-shadow:0 20px 90px #000a}dialog::backdrop{background:#101410bb}.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.dialog-head h2{font-size:19px;margin:0}.dialog-head button{padding:6px 10px}dialog p{color:#aab7ad;font-size:14px;line-height:1.6}.upload{margin-top:16px;display:flex;align-items:center;gap:13px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}.upload label{flex:1;font-weight:600}.upload input{max-width:100%;font-size:13px}.upload small{display:block;margin-top:3px;font-weight:400;color:#a1ad9f}.notice{color:#f0c98a!important;min-height:1em}.embed .top,.embed .foot,.embed .side{display:none}.embed .layout{display:block}.embed .shell{padding:0;max-width:none}.embed .panel{border-radius:0}.embed .panel-head{padding:10px 14px}.embed .controls{padding:10px 14px}
+.independent-controls{display:block}.controls-heading{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.controls-heading strong{font-size:14px;font-weight:650}#agentControls{display:flex;flex-direction:column;gap:8px}.agent-control{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:9px;align-items:center;background:#19242e;border:1px solid #364755;border-radius:8px;padding:8px 10px}.agent-control .control-name{font-size:14px;font-weight:650;white-space:nowrap;display:flex;gap:8px;align-items:center}.agent-control .control-name:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#c1aae9;flex-shrink:0}.agent-control[data-agent-row=muse] .control-name:before{background:#a4cfaa}.agent-control[data-agent-row=claude] .control-name:before{background:#dca78c}.agent-control[data-agent-row=gemini] .control-name:before{background:#9abdee}.swatch.research{background:#ceb6f6}.state[data-state=research]{color:#ceb6f6}.avatar{flex-shrink:0}.current-task{color:#aab8c4;font-size:12px;margin:3px 1px 4px 7px}.agent .alias{font-size:12px;line-height:1.35}.agent{gap:9px;padding:10px}.agent-control{grid-template-columns:95px minmax(0,1fr) auto}.agent-control .scene-controls button{font-size:14px}.state[data-state=idle]{color:#a8b4c2}.upload{padding-top:10px;margin-top:10px}dialog{max-height:90vh;overflow:auto}.agent-control .scene-controls{justify-content:flex-start;margin-left:0;gap:5px}.agent-control .scene-controls button{padding:8px 11px;font-size:13px;white-space:nowrap}.agent-control .auto-button{font-size:12px;padding:8px 10px;white-space:nowrap}.agent-control .auto-button[aria-pressed=true]{background:#325c4f;border-color:#67977f;color:#d2edda}.state[data-state=delegate],.state[data-state=report]{color:#f1c67b}
+@media(max-width:760px){.agent-control{grid-template-columns:1fr auto}.agent-control .scene-controls{grid-row:2;grid-column:1/-1}.agent-control .auto-button{grid-column:2;grid-row:1}.controls-heading{flex-wrap:wrap}.agent-control .scene-controls button{flex:1 0 auto}}
+
+@media(max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:1fr 1fr}.log{min-height:0}.shell{padding:16px}}@media(max-width:580px){.shell{padding:12px}.top{gap:4px}.brand-icon{display:none}.top-right{gap:5px}.top-right button{font-size:12px;padding:8px}.mode{font-size:11px;padding:7px}.side{display:flex}.panel-head{padding:11px}.controls{padding:10px}.scene-controls{margin-left:0}.scene-controls button{padding:7px 9px;font-size:12px}.play{font-size:12px;padding:8px}.legend{flex-wrap:wrap}.foot{align-items:flex-start}.sub{font-size:11px}.eyebrow{font-size:10px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div class="brand"><div class="brand-icon" aria-hidden="true">▦</div><div><div class="eyebrow">WORKSPACE</div><h1>Agent Office</h1></div></div><div class="top-right"><span class="mode">デモ・未接続</span><button id="settings" aria-label="アバター設定">⚙ 設定</button></div></header>
+<main class="layout">
+<section class="panel" aria-label="バーチャルオフィス">
+<div class="panel-head"><div><h2>Virtual Office</h2><div class="sub" id="sceneCaption">会議室 0/2席予約</div></div><div class="legend" aria-label="状態の凡例"><span><i class="swatch"></i><small>作業</small></span><span><i class="swatch research"></i><small>調査</small></span><span><i class="swatch meet"></i><small>会議</small></span><span><i class="swatch idle"></i><small>待機</small></span></div></div>
+<div class="office-canvas"><canvas id="office" width="840" height="450" role="img" aria-label="4体のAIエージェントが待機しています"></canvas></div>
+<div class="controls independent-controls">
+<div class="controls-heading"><strong>デモ操作</strong><span class="sub">エージェント別に状態を選択</span></div>
+<div id="agentControls"></div>
+</div>
+</section>
+<aside class="side">
+<section class="panel side-box"><div class="side-title"><h2>Agents</h2><span class="sub">4 agents</span></div><div id="agentCards"></div></section>
+<section class="panel side-box"><div class="log-head"><h2>Activity</h2><span class="sub">模擬ログ</span></div><ul id="log" class="log" aria-live="polite"></ul></section>
+</aside>
+</main>
+<footer class="foot"><span>Notion：未接続　|　デモでは実際のAI稼働状況を表示しません。</span><button id="embed">埋め込み表示</button></footer>
+</div>
+<dialog id="avatarDialog"><div class="dialog-head"><h2>アバター設定</h2><button id="closeSettings" aria-label="閉じる">✕</button></div><p>標準アバターはオリジナルの仮素材です。利用権限のある画像に差し替えられます。PNG、WEBP、JPEG（1MB以下）。透過PNGを推奨します。画像は移動中や作業中に上下に動きます（静止画の手足は自動では動きません）。画像はこのブラウザのみに保存されます（保存時に最大256pxに縮小）。</p><div class="upload"><label for="gptImage">GPT<small>画像を選択</small></label><input type="file" id="gptImage" accept="image/png,image/webp,image/jpeg"><button type="button" data-reset="gpt">初期化</button></div><div class="upload"><label for="museImage">Muse<small>画像を選択</small></label><input type="file" id="museImage" accept="image/png,image/webp,image/jpeg"><button type="button" data-reset="muse">初期化</button></div><div class="upload"><label for="claudeImage">Claude<small>画像を選択</small></label><input type="file" id="claudeImage" accept="image/png,image/webp,image/jpeg"><button type="button" data-reset="claude">初期化</button></div><div class="upload"><label for="geminiImage">Gemini<small>画像を選択</small></label><input type="file" id="geminiImage" accept="image/png,image/webp,image/jpeg"><button type="button" data-reset="gemini">初期化</button></div><p id="notice" class="notice" role="status"></p><p>Notionに埋め込むURLは、下の「埋め込み表示」から取得できます。埋め込み先のブラウザで画像を再設定する必要がある場合があります。</p></dialog>
+<script>
+'use strict';
+const c=document.getElementById('office'),ctx=c.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=false;
+const floor=document.createElement('canvas');floor.width=840;floor.height=450;const f=floor.getContext('2d');f.imageSmoothingEnabled=false;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rect=(g,x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+function poly(g,pts,col){g.fillStyle=col;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
+function line(g,x,y,x2,y2,col,w=1){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
+function pixelText(g,txt,x,y,col='#cce0c8',size=10,align='left'){g.fillStyle=col;g.font='bold '+size+'px monospace';g.textAlign=align;g.textBaseline='middle';g.fillText(txt,Math.round(x),Math.round(y))}
+function shadow(g,x,y,w,h){rect(g,x+3,y+4,w,h,'#151c1b70')}
+function plant(g,x,y){
+ shadow(g,x-9,y-12,20,13);
+ rect(g,x-9,y-13,18,13,'#a9b5bc');rect(g,x-10,y-15,20,4,'#e1e6e5');rect(g,x-7,y-11,3,9,'#c5cdd0');
+ rect(g,x-1,y-30,3,18,'#456b55');rect(g,x-12,y-26,11,9,'#44795c');rect(g,x-8,y-30,9,8,'#79a975');rect(g,x+1,y-34,9,12,'#53875b');rect(g,x+5,y-26,9,8,'#669468');rect(g,x-4,y-17,11,5,'#548b65');
+}
+function chair(g,x,y,dir='down'){
+ shadow(g,x-12,y-7,25,18);
+ rect(g,x-2,y+8,4,8,'#414b54');rect(g,x-9,y+14,18,2,'#303941');rect(g,x-11,y+14,3,4,'#263038');rect(g,x+8,y+14,3,4,'#263038');
+ rect(g,x-10,y-7,20,15,'#394650');rect(g,x-8,y-6,16,11,'#677681');rect(g,x-10,y+6,20,3,'#293a44');
+ rect(g,x-13,y-5,3,10,'#3b4650');rect(g,x+10,y-5,3,10,'#3b4650');
+ rect(g,x-11,dir==='down'?y+6:y-10,22,4,'#25353f');rect(g,x-9,dir==='down'?y+7:y-9,18,2,'#53626e');
+}
+function monitor(g,x,y,accent){
+ rect(g,x-2,y-2,35,25,'#23313c');rect(g,x,y,31,21,'#465c6d');rect(g,x+2,y+2,27,17,'#182c40');
+ rect(g,x+4,y+4,10,2,accent);rect(g,x+4,y+8,19,1,'#8bb7c7');rect(g,x+4,y+11,15,1,'#597c99');rect(g,x+4,y+14,21,1,'#6e91a8');
+ rect(g,x+22,y+5,4,6,'#3e6884');rect(g,x+14,y+21,4,5,'#374650');rect(g,x+8,y+26,16,2,'#55656f');
+}
+function desk(g,x,y,accent){
+ const w=124;
+ shadow(g,x,y,w,35);rect(g,x+5,y+21,6,19,'#717d89');rect(g,x+w-11,y+21,6,19,'#717d89');
+ rect(g,x,y,w,24,'#a8b3bc');rect(g,x,y,w,19,'#f0f2f2');rect(g,x+2,y+2,w-4,15,'#dce3e7');rect(g,x,y+19,w,4,'#aab6bf');rect(g,x+2,y+23,w-4,2,'#7c8b97');
+ monitor(g,x+25,y-18,accent);monitor(g,x+62,y-18,accent);
+ rect(g,x+39,y+12,38,6,'#6e7c88');rect(g,x+41,y+12,34,4,'#f4f5f5');for(let k=0;k<30;k+=4)rect(g,x+43+k,y+13,2,2,'#9da8ad');
+ rect(g,x+82,y+12,7,6,'#7e8992');rect(g,x+84,y+13,3,3,'#cbd1d6');
+ rect(g,x+5,y+4,15,10,'#70899e');rect(g,x+7,y+3,11,9,'#f6f7f7');rect(g,x+8,y+5,8,1,'#9aa8b1');rect(g,x+8,y+8,6,1,'#9aa8b1');
+ rect(g,x+109,y+5,8,11,'#54748e');rect(g,x+110,y+4,6,2,'#b9dce8');rect(g,x+117,y+7,3,5,'#edf4f3');
+}
+function windowUnit(g,x,y,w){
+ rect(g,x-3,y-3,w+6,42,'#677d8a');rect(g,x,y,w,35,'#b8d6e6');rect(g,x+2,y+2,w-4,30,'#c6e1ef');rect(g,x+2,y+22,w-4,10,'#a3c4d5');
+ for(let k=0;k<w-8;k+=22){let h=7+(k*7)%15;rect(g,x+3+k,y+32-h,16,h,'#839eaf');rect(g,x+6+k,y+35-h,3,2,'#b9d6e6');rect(g,x+12+k,y+35-h,3,2,'#b9d6e6')}
+ for(let k=0;k<w;k+=Math.floor(w/3)){rect(g,x+k,y,3,35,'#edf4f7');rect(g,x+k+3,y+2,1,30,'#8ba7b5')}
+ rect(g,x,y+16,w,2,'#eaf2f6');rect(g,x-3,y+35,w+6,4,'#ecf0f2');
+}
+function filing(g,x,y,w=46,h=50){
+ shadow(g,x,y,w,h);
+ rect(g,x,y,w,h,'#71818c');rect(g,x+1,y+1,w-2,h-3,'#b6c2c9');rect(g,x+2,y+2,w-4,4,'#e7edef');
+ for(let v=8;v<h-5;v+=13){rect(g,x+4,y+v,w-8,11,'#d8e1e6');rect(g,x+4,y+v+10,w-8,1,'#899ba7');rect(g,x+w/2-6,y+v+3,12,2,'#667581');}
+ rect(g,x+2,y+h-2,w-4,2,'#647680');
+}
+function glass(g,x,y,w,h){
+ rect(g,x,y,w,h,'#7d9da64a');rect(g,x,y,w,2,'#d2e8ee');rect(g,x,y+h-2,w,2,'#819daa');rect(g,x,y,2,h,'#7d98a4');rect(g,x+w-2,y,2,h,'#7d98a4');
+ for(let v=36;v<w;v+=36)rect(g,x+v,y,1,h,'#c0d5df');
+}
+function verticalGlass(g,x,y,h){
+ rect(g,x,y,5,h,'#97b4c053');rect(g,x,y,2,h,'#d4e5ec');rect(g,x+3,y,2,h,'#829aa8');for(let v=26;v<h;v+=26)rect(g,x,y+v,5,2,'#e4edf0');
+}
+function copier(g,x,y){
+ shadow(g,x,y,34,38);rect(g,x,y,34,36,'#758590');rect(g,x+2,y+2,30,32,'#e2e7e9');rect(g,x+2,y+9,30,8,'#3a4c58');rect(g,x+4,y+10,26,3,'#677b88');rect(g,x+3,y+18,28,7,'#b3c2ca');rect(g,x+3,y+26,28,6,'#c7d1d6');rect(g,x+9,y+21,16,2,'#788a95');rect(g,x+3,y-4,26,9,'#c2ced3');rect(g,x+5,y-3,22,5,'#f4f6f5');rect(g,x+24,y+2,8,5,'#334d61');rect(g,x+25,y+3,5,2,'#91d8ca');
+}
+function shelf(g,x,y,w=56){
+ shadow(g,x,y,w,35);rect(g,x,y,w,33,'#798d9b');rect(g,x+2,y+2,w-4,28,'#435460');
+ for(let j=0;j<2;j++){for(let k=0;k<6;k++){const colors=['#6e9bb5','#dbe4e8','#8494ab','#d0b18d','#a2bab9','#8194ac'];rect(g,x+4+k*8,y+4+j*14,7,11,colors[k]);rect(g,x+6+k*8,y+6+j*14,2,6,'#ecf0eb');rect(g,x+6+k*8,y+13+j*14,2,1,'#405261')}rect(g,x+1,y+15+j*14,w-2,2,'#d4e0e4')}
+}
+function whiteboard(g,x,y,w){rect(g,x-2,y-2,w+4,30,'#8798a3');rect(g,x,y,w,26,'#f4f6f6');rect(g,x+4,y+5,18,2,'#a9c7dc');rect(g,x+4,y+10,12,1,'#627e91');rect(g,x+4,y+14,16,1,'#627e91');for(let i=0;i<5;i++)rect(g,x+28+i*7,y+21-(7+i%3*5),4,7+i%3*5,['#6491aa','#8ebaae','#b9a8cd'][i%3]);rect(g,x,y+26,w,2,'#8394a2');rect(g,x+w-14,y+25,10,2,'#263d4c')}
+function carpet(g,x,y,w,h){
+ rect(g,x,y,w,h,'#a0aeb4');
+ for(let yy=y;yy<y+h;yy+=18)for(let xx=x;xx<x+w;xx+=18){
+ let v=((xx-x)/18+(yy-y)/18)%2;rect(g,xx,yy,Math.min(18,x+w-xx),Math.min(18,y+h-yy),v?'#95a3ac':'#a3afb7');
+ rect(g,xx+2,yy+2,Math.min(12,x+w-xx-2),1,'#b3bdc466');
+ }
+}
+function drawFloor(){
+ rect(f,0,0,840,450,'#19232d');
+ rect(f,23,23,795,410,'#101820');rect(f,31,29,778,398,'#566b7a');rect(f,35,33,770,390,'#c9d6df');
+ rect(f,39,36,762,63,'#e0e7ec');rect(f,39,36,762,4,'#f1f5f7');rect(f,39,96,762,6,'#8999a6');
+ windowUnit(f,50,47,165);windowUnit(f,625,47,165);
+ for(const [x,title,subtitle] of [[235,'MAIN OFFICE','GPT / MUSE'],[437,'SUB OFFICE','CLAUDE / GEMINI']]){
+   rect(f,x,47,168,38,'#2e465b');rect(f,x+3,50,162,32,'#38556c');rect(f,x+4,51,160,2,'#6c91a8');
+   pixelText(f,title,x+84,61,'#eef4f5',13,'center');pixelText(f,subtitle,x+84,75,'#b7cbd7',8,'center');
+ }
+ carpet(f,39,103,762,317);
+ // Main and sub offices have independent workspaces with an open corridor and a glass divide.
+ rect(f,40,105,369,92,'#a0b1bd');rect(f,431,105,369,92,'#adb7c5');
+ glass(f,40,103,370,5);glass(f,430,103,371,5);verticalGlass(f,419,103,94);
+ filing(f,48,116,29,49);filing(f,768,116,26,49);
+ for(const [x,col] of [[145,'#bea9e4'],[315,'#99d6b5'],[525,'#e1aa91'],[695,'#a3c5ed']]){
+   rect(f,x-68,111,136,82,'#89a0b0');glass(f,x-68,108,136,5);verticalGlass(f,x-68,112,75);verticalGlass(f,x+63,112,75);
+   chair(f,x,169);desk(f,x-62,120,col);
+   rect(f,x-22,184,44,3,'#d6e0e5');
+ }
+ for(const [x,name] of [[145,'GPT'],[315,'MUSE'],[525,'CLAUDE'],[695,'GEMINI']])pixelText(f,name,x,193,'#425e70',9,'center');
+ plant(f,230,166);plant(f,610,166);
+ // Wide central hallway; shaded tiles indicate waiting space outside the meeting room.
+ rect(f,39,200,762,64,'#d4dde2');for(let x=39;x<801;x+=28)rect(f,x,200,1,64,'#b9c7cf');
+ rect(f,39,200,762,2,'#8398a7');rect(f,39,263,762,2,'#8298a8');rect(f,39,228,762,1,'#b7c6cf');
+ rect(f,433,232,226,27,'#c2d0d9');rect(f,433,232,226,1,'#9eb2bf');
+ for(let x=443;x<657;x+=16)rect(f,x,257,7,1,'#a3b3bf');
+ pixelText(f,'MEETING WAITING AREA',546,218,'#65808f',9,'center');
+ // Casual four-person shared lounge: wood flooring, two sofas, warm lighting and a large rug.
+ rect(f,48,267,357,146,'#bba383');rect(f,49,268,355,144,'#d8bc94');
+ for(let y=268;y<412;y+=12){rect(f,49,y,355,1,'#b89a77');for(let x=49+((y-268)/12%2)*24;x<404;x+=48){rect(f,x,y,1,Math.min(12,412-y),'#b89d7d');rect(f,x+4,y+6,Math.min(15,400-x),1,'#e3cba6')}}
+ rect(f,68,304,317,91,'#ac876a');rect(f,71,307,311,85,'#e9d5b2');rect(f,75,311,303,77,'#cfa78a');rect(f,81,317,291,65,'#dcb69a');
+ for(let x=79;x<374;x+=15){rect(f,x,312,5,3,'#ebd8b7');rect(f,x,384,5,3,'#ebd8b7')}
+ function sofa(x,w){
+  shadow(f,x,292,w,35);rect(f,x,291,w,32,'#82574b');rect(f,x+4,292,w-8,14,'#bc8069');rect(f,x+7,295,w-14,10,'#dba28a');rect(f,x+4,307,w-8,14,'#ca8a71');
+  rect(f,x+1,303,9,20,'#a96f5c');rect(f,x+w-10,303,9,20,'#a96f5c');
+  for(const [dx,col] of [[13,'#f3d39c'],[w-28,'#7ea391']]){rect(f,x+dx,296,15,12,col);rect(f,x+dx+2,298,11,8,col==='#f3d39c'?'#e9b975':'#95bdab')}
+  rect(f,x+w/2,307,1,14,'#ab705d');
+ }
+ sofa(73,137);sofa(238,137);
+ // coffee tables below the four seats, leaving the main walking aisle clear.
+ for(const x of [115,279]){
+  shadow(f,x,366,55,17);rect(f,x,366,55,15,'#966a4b');rect(f,x,362,55,13,'#bc956b');rect(f,x+3,363,49,9,'#dab489');
+  rect(f,x+6,364,12,6,'#6f9287');rect(f,x+7,363,10,1,'#aac2ad');rect(f,x+25,365,6,5,'#fff1d9');rect(f,x+31,366,2,3,'#fff1d9');rect(f,x+39,365,9,5,'#b56b52');
+ }
+ plant(f,63,306);plant(f,389,390);rect(f,212,290,23,28,'#9c7958');rect(f,212,290,23,5,'#cba783');rect(f,217,278,13,12,'#4b4b4a');rect(f,219,280,9,6,'#6c7373');
+ pixelText(f,'SHARED LOUNGE',226,403,'#6d5443',10,'center');
+ // Two-seat meeting room, two clear entrances and fixed seats.
+ rect(f,422,267,240,146,'#718b9f');rect(f,426,271,232,138,'#b0c4d2');
+ for(let y=275;y<409;y+=18)rect(f,427,y,230,1,'#a4bac9');
+ verticalGlass(f,422,267,146);verticalGlass(f,657,267,146);glass(f,422,408,240,5);
+ glass(f,423,267,36,5);glass(f,497,267,83,5);glass(f,620,267,39,5);
+ whiteboard(f,512,277,62);
+ chair(f,478,340,'down');chair(f,601,340,'down');
+ shadow(f,500,326,80,28);rect(f,504,344,6,14,'#7a8b98');rect(f,571,344,6,14,'#7a8b98');
+ rect(f,500,323,80,26,'#8094a2');rect(f,500,323,80,22,'#f0f5f6');rect(f,502,325,76,18,'#dce6ea');rect(f,500,345,80,4,'#a7b9c5');
+ rect(f,514,328,13,11,'#f6f9f9');rect(f,516,330,9,1,'#7795a6');rect(f,516,333,7,1,'#98aeb8');rect(f,550,328,12,9,'#879fae');rect(f,552,329,8,6,'#c4d5df');
+ pixelText(f,'MEETING ROOM',542,400,'#567082',10,'center');
+ // Compact shared administration and printing corner.
+ rect(f,675,267,117,146,'#b5c2cb');for(let y=267;y<413;y+=18)rect(f,675,y,117,1,'#a4b5c0');
+ rect(f,686,288,94,29,'#a2b0ba');rect(f,686,286,94,22,'#f0f3f4');rect(f,688,288,90,18,'#dce5e9');
+ copier(f,690,284);rect(f,733,293,15,10,'#6f8395');rect(f,735,290,12,10,'#f9fbfa');rect(f,758,294,14,10,'#8ba6b9');
+ filing(f,713,343,44,40);plant(f,778,394);pixelText(f,'DOCUMENTS',734,403,'#567082',9,'center');
+ rect(f,34,102,5,318,'#6d8596');rect(f,801,102,5,318,'#6d8596');rect(f,34,420,772,7,'#4f6678');rect(f,39,420,762,2,'#e1e9ed');
+}
+drawFloor();
+const agents=[
+ {id:'gpt',name:'GPT',role:'経営企画部・情報システム部',group:'メイン',desk:[145,169],lounge:[101,343],wait:[453,248],period:18},
+ {id:'muse',name:'Muse',role:'業務推進部・営業部',group:'メイン',desk:[315,169],lounge:[182,343],wait:[512,248],period:21},
+ {id:'claude',name:'Claude',role:'社内監査部',group:'サブ',desk:[525,169],lounge:[271,343],wait:[571,248],period:24},
+ {id:'gemini',name:'Gemini',role:'社外顧問',group:'サブ',desk:[695,169],lounge:[351,343],wait:[630,248],period:27}
+].map(a=>({...a,x:a.lounge[0],y:a.lounge[1],target:a.lounge.slice(),route:[],state:'idle',custom:null,automatic:false,elapsed:0,index:0,seat:null,meetOrder:0}));
+function sprite(g,a,x,y,t=0,moving=false,scale=1){
+g.save();g.translate(Math.round(x),Math.round(y));g.scale(scale,scale);const step=moving&&!reduced?Math.floor(t*8)%2:0;
+rect(g,-13,3,26,4,'#18211f88');
+if(a.custom){
+ let im=a.custom,ratio=Math.min(46/im.width,45/im.height);
+ let w=Math.round(im.width*ratio),h=Math.round(im.height*ratio);
+ const bob=reduced?0:moving?-2*step:['work','research'].includes(a.state)?-(Math.floor(t*4)%2):a.state==='meet'?-(Math.floor(t*3)%2):-(Math.floor(t*1.5)%2);
+ g.drawImage(im,-Math.floor(w/2),-h+bob+5,w,h);g.restore();return
+}
+const b=moving?step:((['work','research'].includes(a.state)&&Math.floor(t*4)%2)?1:0);
+if(a.id==='gpt'){
+// Original spectral scholar: angular hood, midnight robe, pale face and brass star clasp.
+rect(g,-11,-3+step,9,8-step,'#20243b');rect(g,2,-3+(1-step),9,7,'#20243b');
+poly(g,[[-16,1],[-12,-20],[-9,-24],[9,-24],[13,-17],[16,1]],'#26253d');poly(g,[[-14,0],[-9,-20],[9,-20],[13,0]],'#63548d');rect(g,-6,-19,12,17,'#454370');rect(g,-12,-9,4,8,'#8771bb');rect(g,8,-9,4,8,'#8771bb');
+poly(g,[[-12,-22],[-12,-31],[-7,-39],[5,-39],[12,-31],[12,-22]],'#29263d');poly(g,[[-10,-23],[-10,-31],[-5,-36],[5,-36],[10,-30],[10,-23]],'#927dbf');rect(g,-7,-30,14,9,'#e6d9ca');rect(g,-5,-28,2,3,'#37344a');rect(g,3,-28,2,3,'#37344a');rect(g,-2,-23,4,1,'#a59281');rect(g,-5,-35,10,2,'#c2a7d9');rect(g,-2,-18,4,4,'#e7bd71');
+rect(g,-15,-14+b,4,8,'#937bbb');rect(g,11,-14-b,4,8,'#937bbb');rect(g,-14,-6+b,3,3,'#e6d9ca');rect(g,12,-6-b,3,3,'#e6d9ca');
+}else if(a.id==='muse'){
+// Original burly forest worker: olive skin, two square eyes, teal work overalls.
+rect(g,-13,-2+step,11,7-step,'#293932');rect(g,2,-2+(1-step),11,6,'#293932');rect(g,-16,-23,32,27,'#253e35');rect(g,-13,-21,26,22,'#527b63');rect(g,-9,-18,18,17,'#356b70');rect(g,-7,-16,14,15,'#518a8c');rect(g,-11,-22,4,13,'#a0bb7b');rect(g,7,-22,4,13,'#a0bb7b');rect(g,-9,-11,3,3,'#d7c98f');rect(g,6,-11,3,3,'#d7c98f');rect(g,-13,-35,26,16,'#334e38');rect(g,-11,-34,22,15,'#a7bc7b');rect(g,-13,-29,4,6,'#708b5c');rect(g,9,-29,4,6,'#708b5c');rect(g,-9,-36,18,4,'#3f6145');rect(g,-7,-28,3,3,'#354a39');rect(g,4,-28,3,3,'#354a39');rect(g,-3,-23,6,2,'#627248');rect(g,-18,-21+b,7,15,'#83a374');rect(g,11,-21-b,7,15,'#83a374');rect(g,-18,-9+b,7,5,'#a7bc7b');rect(g,11,-9-b,7,5,'#a7bc7b');
+}else{
+ const warm=a.id==='claude';const dark=warm?'#624639':'#3e4b71',body=warm?'#bc795b':'#6a87c7',light=warm?'#e0ae89':'#a9c9f2',face=warm?'#f2d6af':'#e2efff';
+ rect(g,-11,-4+step,9,9-step,dark);rect(g,2,-4+(1-step),9,8,dark);
+ rect(g,-14,-22,28,24,dark);rect(g,-12,-21,24,21,body);rect(g,-8,-19,16,16,light);rect(g,-4,-17,8,7,dark);rect(g,-2,-15,4,3,face);
+ rect(g,-13,-35,26,15,dark);rect(g,-11,-34,22,13,light);rect(g,-8,-31,16,8,'#273545');rect(g,-6,-29,4,3,face);rect(g,2,-29,4,3,face);
+ rect(g,-1,-39,3,5,dark);rect(g,-3,-40,7,3,face);
+ rect(g,-17,-20+b,5,13,body);rect(g,12,-20-b,5,13,body);rect(g,-17,-8+b,5,4,light);rect(g,12,-8-b,5,4,light);
+
+}
+g.restore();
+}
+const actionOrder=['idle','work','research','meet'];
+const actionLabels={idle:'待機',work:'作業',research:'調査',meet:'会議'};
+const stateLabel={idle:'待機中',work:'作業中',research:'調査中',meet:'会議中'};
+const stateColor={idle:'#a8b4c2',work:'#b6dfae',research:'#ceb6f6',meet:'#f1c67b'};
+const stateBubble={idle:'STANDBY',work:'WORK',research:'RESEARCH',meet:'MEET'};
+const seatPositions=[[478,340],[601,340]],seatOwners=[null,null];
+let last=0,t=0,renderCount=0,raf=0,meetingSequence=0;
+const cardRoot=document.getElementById('agentCards');cardRoot.innerHTML=agents.map(a=>'<div class="agent"><canvas class="avatar" id="avatar-'+a.id+'" width="56" height="56" aria-hidden="true"></canvas><div class="agent-detail"><div class="agent-name">'+a.name+'</div><div class="alias">'+a.role+'</div></div><span class="state" id="state-'+a.id+'"></span></div><div class="current-task" id="detail-'+a.id+'"></div>').join('');
+const controlRoot=document.getElementById('agentControls');controlRoot.innerHTML=agents.map(a=>'<div class="agent-control" data-agent-row="'+a.id+'"><div class="control-name">'+a.name+'</div><div class="scene-controls" role="group" aria-label="'+a.name+'の行動">'+Object.entries(actionLabels).map(([key,label])=>'<button data-agent="'+a.id+'" data-action="'+key+'" aria-pressed="false" aria-label="'+a.name+'：'+label+'">'+label+'</button>').join('')+'</div><button class="auto-button" data-auto="'+a.id+'" aria-pressed="false" aria-label="'+a.name+'の自動再生">自動 OFF</button></div>').join('');
+function portrait(a){const p=document.getElementById('avatar-'+a.id),g=p.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,56,56);sprite(g,a,28,47,0,false,1)}
+function detail(a){if(a.state==='meet')return a.seat===null?'会議室：入室待ち':'会議室';return a.state==='idle'?'共用休憩室':a.group+'執務室'}
+function updateUI(){
+ for(const a of agents){
+  const s=document.getElementById('state-'+a.id);s.textContent=stateLabel[a.state];s.dataset.state=a.state;
+  document.getElementById('detail-'+a.id).textContent=detail(a);portrait(a);
+  document.querySelectorAll('[data-agent="'+a.id+'"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.action===a.state)));
+  const b=document.querySelector('[data-auto="'+a.id+'"]');b.textContent=a.automatic?'自動 ON':'自動 OFF';b.setAttribute('aria-pressed',String(a.automatic));
+ }
+ const seats=seatOwners.filter(Boolean).length,waiting=agents.filter(a=>a.state==='meet'&&a.seat===null).length;
+ document.getElementById('sceneCaption').textContent='会議室 '+seats+'/2席予約'+(waiting?' · 入室待ち '+waiting+'体':'');
+ c.setAttribute('aria-label','デモ：'+agents.map(a=>a.name+'：'+stateLabel[a.state]+'（'+detail(a)+'）').join('。'));
+}
+function addLog(message){const item=document.createElement('li'),tm=document.createElement('time'),sp=document.createElement('span');tm.textContent=new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'});sp.className='log-text';sp.textContent=message;item.append(tm,sp);const ul=document.getElementById('log');ul.prepend(item);while(ul.children.length>6)ul.lastChild.remove()}
+const corridorY=225;
+function inMeeting(a){return a.y>=267&&a.x>=422&&a.x<=662}
+function loungeGate(x){return x<226?59:394}
+function meetingGate(x){return x<540?478:601}
+function pathTo(a,x,y){
+ if(Math.abs(a.x-x)+Math.abs(a.y-y)<1)return [];
+ const pts=[];
+ // Leave each room through its own clear entrance.
+ if(a.y>=265){
+  if(a.x<415){const ex=loungeGate(a.x);pts.push([ex,a.y],[ex,corridorY]);}
+  else if(a.x<667){const ex=meetingGate(a.x);pts.push([ex,a.y],[ex,corridorY]);}
+  else pts.push([a.x,corridorY]);
+ }else pts.push([a.x,corridorY]);
+ if(y>=265){
+  if(x<415){const en=loungeGate(x);pts.push([en,corridorY],[en,y],[x,y]);}
+  else{const en=meetingGate(x);pts.push([en,corridorY],[en,y],[x,y]);}
+ }else pts.push([x,corridorY],[x,y]);
+ return pts.filter(([px,py],i)=>i===0||px!==pts[i-1][0]||py!==pts[i-1][1])
+}
+function destination(a,p){
+ if(a.target&&p[0]===a.target[0]&&p[1]===a.target[1])return;
+ a.target=p.slice();a.route=reduced?[]:pathTo(a,...p);
+ if(reduced){a.x=p[0];a.y=p[1]}
+}
+function reconcileMeeting(){
+ let changed=false;
+ // A reserved seat remains occupied until a departing agent has left the room.
+ for(let i=0;i<seatOwners.length;i++){
+  const a=seatOwners[i];
+  if(a&&a.state!=='meet'&&!inMeeting(a)){seatOwners[i]=null;a.seat=null;changed=true}
+ }
+ const queue=agents.filter(a=>a.state==='meet'&&a.seat===null).sort((a,b)=>a.meetOrder-b.meetOrder);
+ for(let i=0;i<seatOwners.length;i++)if(!seatOwners[i]&&queue.length){
+  const a=queue.shift();seatOwners[i]=a;a.seat=i;changed=true;
+ }
+ for(const a of agents){
+  if(a.state==='meet')destination(a,a.seat===null?a.wait:seatPositions[a.seat]);
+ }
+ return changed;
+}
+function setAgentAction(a,key,manual=false){
+ if(!(key in actionLabels))return;
+ if(manual){a.automatic=false;a.index=actionOrder.indexOf(key)}
+ a.elapsed=0;
+ if(key!==a.state){
+  a.state=key;
+  if(key==='meet')a.meetOrder=++meetingSequence;
+  else destination(a,key==='idle'?a.lounge:a.desk);
+  reconcileMeeting();
+  addLog(a.name+'：'+stateLabel[key]+(key==='meet'&&a.seat===null?'（入室待ち）':''));
+ }
+ updateUI();if(document.hidden||reduced)draw(t);
+}
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>{const a=agents.find(a=>a.id===b.dataset.agent);setAgentAction(a,b.dataset.action,true)}));
+document.querySelectorAll('[data-auto]').forEach(b=>b.addEventListener('click',()=>{const a=agents.find(a=>a.id===b.dataset.auto);a.automatic=!a.automatic;a.elapsed=0;a.index=actionOrder.indexOf(a.state);updateUI();}));
+function bubble(g,a,t){const x=Math.round(a.x),y=Math.round(a.y)-50;const moving=a.route.length>0;const label=moving?'MOVE':a.state==='meet'&&a.seat===null?'QUEUE':stateBubble[a.state];const col=moving?'#c8d8c9':stateColor[a.state];const w=Math.max(46,label.length*6+9);rect(g,x-w/2-1,y-1,w+2,14,'#151f1b');rect(g,x-w/2,y,w,12,'#2a3730');pixelText(g,label,x,y+6,col,9,'center');rect(g,x-2,y+12,4,2,'#2a3730')}
+function draw(t){
+ ctx.drawImage(floor,0,0);
+ for(const a of agents){
+   if(['work','research'].includes(a.state)&&!a.route.length){for(const x of [a.desk[0]-33,a.desk[0]+4]){const n=reduced?1:Math.floor(t*3)%3;rect(ctx,x,110,5+n*4,1,a.state==='research'?'#d3b6fb':'#a6e4b7');rect(ctx,x,113,10-n*2,1,'#72c2be')}}
+ }
+ // Draw every status label behind all avatars, including when agents cross.
+ for(const a of agents)bubble(ctx,a,t);
+ agents.slice().sort((a,b)=>a.y-b.y).forEach(a=>{
+   sprite(ctx,a,a.x,a.y,t,a.route.length>0);
+   if(!a.route.length){
+    const px=Math.round(a.x)+22,py=Math.round(a.y)-20;
+    if(a.state==='work'){rect(ctx,px-1,py-1,13,9,'#354b5c');rect(ctx,px,py,11,7,'#d5e7ef');for(let k=0;k<3;k++)rect(ctx,px+2+k*3,py+3,2,2,k===Math.floor(t*4)%3?'#4b758d':'#9ab2c0')}
+    else if(a.state==='research'){const dy=reduced?0:Math.floor(t*3)%2;rect(ctx,px,py+dy,12,10,'#354b5c');rect(ctx,px+1,py+dy+1,5,8,'#e2d1f7');rect(ctx,px+6,py+dy+1,5,8,'#f2e4ff');rect(ctx,px+2,py+dy+3,3,1,'#8b73bf');rect(ctx,px+7,py+dy+5,3,1,'#8b73bf');}
+    else if(a.state==='idle'){rect(ctx,px,py+2,10,9,'#f7e6c5');rect(ctx,px+2,py+3,6,2,'#89684c');rect(ctx,px+10,py+4,3,5,'#f7e6c5');rect(ctx,px+10,py+5,1,3,'#89684c');}
+    else if(a.state==='meet'&&a.seat!==null){rect(ctx,px,py,11,8,'#b7d7e5');for(let i=0;i<3;i++)rect(ctx,px+2+i*3,py+3,1,2,'#405e70');}
+   }
+   const name=a.name;let w=name.length*6+12;rect(ctx,a.x-w/2,a.y+10,w,13,'#202b25');pixelText(ctx,name,a.x,a.y+16,'#e6edd9',9,'center')
+ });
+ const attending=agents.filter(a=>a.state==='meet'&&a.seat!==null&&!a.route.length);
+ if(attending.length===2){
+  const ax=attending[0].x,bx=attending[1].x,yy=307;const p=reduced?.5:(t*.6)%1,x=ax+(bx-ax)*p;
+  rect(ctx,x-5,yy-4,10,7,'#f3e0ad');line(ctx,x-5,yy-4,x,yy,'#91734b');line(ctx,x+5,yy-4,x,yy,'#91734b');
+ }
+}
+function frame(now){
+ raf=0;if(document.hidden)return;
+ let dt=last?Math.min(.1,(now-last)/1000):0;last=now;t+=dt;
+ for(const a of agents){
+   a.elapsed+=dt;
+   if(a.automatic&&a.elapsed>a.period){a.index=(a.index+1)%actionOrder.length;setAgentAction(a,actionOrder[a.index]);}
+   let budget=dt*90;
+   while(a.route.length&&budget>0){let [tx,ty]=a.route[0],dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);if(d<=budget){a.x=tx;a.y=ty;a.route.shift();budget-=d}else{a.x+=dx/d*budget;a.y+=dy/d*budget;budget=0}}
+ }
+ if(reconcileMeeting())updateUI();
+ if(++renderCount%2===0)draw(t);raf=requestAnimationFrame(frame)
+}
+function restart(){if(!document.hidden&&!raf){last=0;raf=requestAnimationFrame(frame)}}document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0}else restart()});
+const dialog=document.getElementById('avatarDialog');document.getElementById('settings').onclick=()=>dialog.showModal();document.getElementById('closeSettings').onclick=()=>dialog.close();document.getElementById('embed').onclick=()=>{const url=new URL(location.href);url.searchParams.set('embed','1');location.href=url.href};if(new URLSearchParams(location.search).get('embed')==='1'){document.body.classList.add('embed');document.querySelector('.panel-head').insertAdjacentHTML('beforeend','<span class="mode">デモ</span>')}
+function loadCustom(a,src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{a.custom=img;portrait(a);draw(t);resolve()};img.onerror=reject;img.src=src})}
+function compactAvatar(img){const cv=document.createElement('canvas'),ratio=Math.min(1,256/img.width,256/img.height);cv.width=Math.max(1,Math.round(img.width*ratio));cv.height=Math.max(1,Math.round(img.height*ratio));const g=cv.getContext('2d');g.imageSmoothingEnabled=true;g.drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL('image/png')}
+const notice=document.getElementById('notice');for(const a of agents){try{const old=localStorage.getItem('agent-office-avatar-'+a.id);if(old)loadCustom(a,old).catch(()=>{});}catch{}const input=document.getElementById(a.id+'Image');input.addEventListener('change',()=>{const file=input.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>1024*1024){notice.textContent='対応形式の1MB以下の画像を選んでください。';return}const reader=new FileReader();reader.onload=async()=>{try{await loadCustom(a,reader.result);try{localStorage.setItem('agent-office-avatar-'+a.id,compactAvatar(a.custom));notice.textContent='アバターを差し替えました。'}catch{notice.textContent='差し替えましたが、ブラウザ保存はできませんでした。'}}catch{notice.textContent='画像を読み込めませんでした。'}};reader.readAsDataURL(file)});}
+document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const a=agents.find(x=>x.id===b.dataset.reset);a.custom=null;try{localStorage.removeItem('agent-office-avatar-'+a.id)}catch{}document.getElementById(a.id+'Image').value='';portrait(a);draw(t);notice.textContent='標準アバターに戻しました。'});
+updateUI();addLog('4体のエージェント：デモ開始');draw(0);restart();
+</script>
+</body>
+</html>
