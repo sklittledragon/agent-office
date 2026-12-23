@@ -15,7 +15,7 @@
 </head>
 <body>
 <div class="shell">
-<header class="top"><div class="brand"><div class="brand-icon" aria-hidden="true">▦</div><div><div class="eyebrow">WORKSPACE</div><h1>Agent Office</h1></div></div><div class="top-right"><span class="mode">デモ・未接続</span><button id="settings" aria-label="アバター設定">⚙ 設定</button></div></header>
+<header class="top"><div class="brand"><div class="brand-icon" aria-hidden="true">▦</div><div><div class="eyebrow">WORKSPACE</div><h1>Agent Office</h1></div></div><div class="top-right"><span class="mode" id="connectionMode">接続待ち</span><button id="modeToggle">デモに切替</button><button id="settings" aria-label="アバター設定">⚙ 設定</button></div></header>
 <main class="layout">
 <section class="panel" aria-label="バーチャルオフィス">
 <div class="panel-head"><div><h2>Virtual Office</h2><div class="sub" id="sceneCaption">会議室 0/2席予約</div></div><div class="legend" aria-label="状態の凡例"><span><i class="swatch"></i><small>作業</small></span><span><i class="swatch research"></i><small>調査</small></span><span><i class="swatch meet"></i><small>会議</small></span><span><i class="swatch idle"></i><small>待機</small></span></div></div>
@@ -27,10 +27,10 @@
 </section>
 <aside class="side">
 <section class="panel side-box"><div class="side-title"><h2>Agents</h2><span class="sub">4 agents</span></div><div id="agentCards"></div></section>
-<section class="panel side-box"><div class="log-head"><h2>Activity</h2><span class="sub">模擬ログ</span></div><ul id="log" class="log" aria-live="polite"></ul></section>
+<section class="panel side-box"><div class="log-head"><h2>Activity</h2><span class="sub" id="logMode">状態変更ログ</span></div><ul id="log" class="log" aria-live="polite"></ul></section>
 </aside>
 </main>
-<footer class="foot"><span>Notion：未接続　|　デモでは実際のAI稼働状況を表示しません。</span><button id="embed">埋め込み表示</button></footer>
+<footer class="foot"><span id="syncInfo" role="status">Notion：取得待ち</span><button id="embed">埋め込み表示</button></footer>
 </div>
 <dialog id="avatarDialog"><div class="dialog-head"><h2>アバター設定</h2><button id="closeSettings" aria-label="閉じる">✕</button></div><p>標準アバターはオリジナルの仮素材です。利用権限のある画像に差し替えられます。PNG、WEBP、JPEG（1MB以下）。透過PNGを推奨します。画像は移動中や作業中に上下に動きます（静止画の手足は自動では動きません）。画像はこのブラウザのみに保存されます（保存時に最大256pxに縮小）。</p><div class="upload"><label for="gptImage">GPT<small>画像を選択</small></label><input type="file" id="gptImage" accept="image/png,image/webp,image/jpeg"><button type="button" data-reset="gpt">初期化</button></div><div class="upload"><label for="museImage">Muse<small>画像を選択</small></label><input type="file" id="museImage" accept="image/png,image/webp,image/jpeg"><button type="button" data-reset="muse">初期化</button></div><div class="upload"><label for="claudeImage">Claude<small>画像を選択</small></label><input type="file" id="claudeImage" accept="image/png,image/webp,image/jpeg"><button type="button" data-reset="claude">初期化</button></div><div class="upload"><label for="geminiImage">Gemini<small>画像を選択</small></label><input type="file" id="geminiImage" accept="image/png,image/webp,image/jpeg"><button type="button" data-reset="gemini">初期化</button></div><p id="notice" class="notice" role="status"></p><p>Notionに埋め込むURLは、下の「埋め込み表示」から取得できます。埋め込み先のブラウザで画像を再設定する必要がある場合があります。</p></dialog>
 <script>
@@ -205,6 +205,7 @@ rect(g,-13,-2+step,11,7-step,'#293932');rect(g,2,-2+(1-step),11,6,'#293932');rec
 }
 g.restore();
 }
+let liveMode=true;
 const actionOrder=['idle','work','research','meet'];
 const actionLabels={idle:'待機',work:'作業',research:'調査',meet:'会議'};
 const stateLabel={idle:'待機中',work:'作業中',research:'調査中',meet:'会議中'};
@@ -225,7 +226,7 @@ function updateUI(){
  }
  const seats=seatOwners.filter(Boolean).length,waiting=agents.filter(a=>a.state==='meet'&&a.seat===null).length;
  document.getElementById('sceneCaption').textContent='会議室 '+seats+'/2席予約'+(waiting?' · 入室待ち '+waiting+'体':'');
- c.setAttribute('aria-label','デモ：'+agents.map(a=>a.name+'：'+stateLabel[a.state]+'（'+detail(a)+'）').join('。'));
+ c.setAttribute('aria-label',(liveMode?'Notion記録：':'デモ：')+agents.map(a=>a.name+'：'+stateLabel[a.state]+'（'+detail(a)+'）').join('。'));
 }
 function addLog(message){const item=document.createElement('li'),tm=document.createElement('time'),sp=document.createElement('span');tm.textContent=new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'});sp.className='log-text';sp.textContent=message;item.append(tm,sp);const ul=document.getElementById('log');ul.prepend(item);while(ul.children.length>6)ul.lastChild.remove()}
 const corridorY=225;
@@ -321,12 +322,44 @@ function frame(now){
  if(++renderCount%2===0)draw(t);raf=requestAnimationFrame(frame)
 }
 function restart(){if(!document.hidden&&!raf){last=0;raf=requestAnimationFrame(frame)}}document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0}else restart()});
-const dialog=document.getElementById('avatarDialog');document.getElementById('settings').onclick=()=>dialog.showModal();document.getElementById('closeSettings').onclick=()=>dialog.close();document.getElementById('embed').onclick=()=>{const url=new URL(location.href);url.searchParams.set('embed','1');location.href=url.href};if(new URLSearchParams(location.search).get('embed')==='1'){document.body.classList.add('embed');document.querySelector('.panel-head').insertAdjacentHTML('beforeend','<span class="mode">デモ</span>')}
+const dialog=document.getElementById('avatarDialog');document.getElementById('settings').onclick=()=>dialog.showModal();document.getElementById('closeSettings').onclick=()=>dialog.close();document.getElementById('embed').onclick=()=>{const url=new URL(location.href);url.searchParams.set('embed','1');location.href=url.href};if(new URLSearchParams(location.search).get('embed')==='1'){document.body.classList.add('embed');document.querySelector('.panel-head').insertAdjacentHTML('beforeend','<span class="mode" id="embedMode">接続待ち</span>')}
 function loadCustom(a,src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{a.custom=img;portrait(a);draw(t);resolve()};img.onerror=reject;img.src=src})}
 function compactAvatar(img){const cv=document.createElement('canvas'),ratio=Math.min(1,256/img.width,256/img.height);cv.width=Math.max(1,Math.round(img.width*ratio));cv.height=Math.max(1,Math.round(img.height*ratio));const g=cv.getContext('2d');g.imageSmoothingEnabled=true;g.drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL('image/png')}
 const notice=document.getElementById('notice');for(const a of agents){try{const old=localStorage.getItem('agent-office-avatar-'+a.id);if(old)loadCustom(a,old).catch(()=>{});}catch{}const input=document.getElementById(a.id+'Image');input.addEventListener('change',()=>{const file=input.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>1024*1024){notice.textContent='対応形式の1MB以下の画像を選んでください。';return}const reader=new FileReader();reader.onload=async()=>{try{await loadCustom(a,reader.result);try{localStorage.setItem('agent-office-avatar-'+a.id,compactAvatar(a.custom));notice.textContent='アバターを差し替えました。'}catch{notice.textContent='差し替えましたが、ブラウザ保存はできませんでした。'}}catch{notice.textContent='画像を読み込めませんでした。'}};reader.readAsDataURL(file)});}
 document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const a=agents.find(x=>x.id===b.dataset.reset);a.custom=null;try{localStorage.removeItem('agent-office-avatar-'+a.id)}catch{}document.getElementById(a.id+'Image').value='';portrait(a);draw(t);notice.textContent='標準アバターに戻しました。'});
-updateUI();addLog('4体のエージェント：デモ開始');draw(0);restart();
+const API='https://script.google.com/macros/s/AKfycbx9qvo0XsPNjYBzEvCgdSNYNTQtxcvAH3bPym6MCnxZlRuoW9Tk5Zep3DhwJD3BucwYlg/exec';
+const statusMap={待機:'idle',作業:'work',調査:'research',会議:'meet'};
+const originalRoles=agents.map(a=>a.role);
+let generation=0, pending=false, lastSuccess=null;
+function showSync(message){
+ document.getElementById('syncInfo').textContent=message;
+ for(const id of ['connectionMode','embedMode']){const el=document.getElementById(id);if(el)el.textContent=liveMode?message:'デモ';}
+}
+function applyData(data){
+ if(data.success!==true||!Array.isArray(data.agents))throw Error('invalid response');
+ const rows=agents.map(a=>{const matches=data.agents.filter(r=>r.name===a.name);if(matches.length!==1||!Object.hasOwn(statusMap,matches[0].status)||typeof matches[0].role!=='string')throw Error('invalid agent');return matches[0]});
+ agents.forEach((a,i)=>{a.role=rows[i].role;document.getElementById('avatar-'+a.id).parentElement.querySelector('.alias').textContent=a.role;setAgentAction(a,statusMap[rows[i].status]);});
+}
+async function sync(){
+ if(!liveMode||pending||document.hidden)return;
+ const g=generation;pending=true;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);
+ try{const response=await fetch(API,{cache:'no-store',signal:controller.signal,credentials:'omit'});if(!response.ok)throw Error('HTTP');const data=await response.json();if(g!==generation||!liveMode)return;applyData(data);lastSuccess=new Date();showSync('Notion記録 · '+lastSuccess.toLocaleTimeString('ja-JP')+' 取得');}
+ catch(e){if(g===generation&&liveMode)showSync('取得失敗 · '+(lastSuccess?'最終取得 '+lastSuccess.toLocaleTimeString('ja-JP'):'未取得（初期表示）'));}
+ finally{clearTimeout(timeout);pending=false;if(g!==generation&&liveMode)sync();}
+}
+function switchMode(live){
+ liveMode=live;generation++;lastSuccess=null;
+ document.getElementById('modeToggle').textContent=live?'デモに切替':'Notionに切替';
+ document.getElementById('logMode').textContent=live?'状態変更ログ':'模擬ログ';
+ document.querySelectorAll('[data-action],[data-auto]').forEach(b=>b.disabled=live);
+ document.querySelector('.independent-controls').style.display=live?'none':'';
+ document.getElementById('log').replaceChildren();
+ agents.forEach((a,i)=>{a.automatic=false;a.role=originalRoles[i];document.getElementById('avatar-'+a.id).parentElement.querySelector('.alias').textContent=a.role;setAgentAction(a,'idle');});
+ showSync(live?'Notion：取得待ち':'デモ・未接続');if(live)sync();else addLog('デモ開始');
+}
+document.getElementById('modeToggle').onclick=()=>switchMode(!liveMode);
+setInterval(sync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+updateUI();draw(0);restart();switchMode(true);
 </script>
 </body>
 </html>
